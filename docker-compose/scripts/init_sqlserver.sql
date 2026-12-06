@@ -47,7 +47,43 @@ IF NOT EXISTS (SELECT 1 FROM dbo.pacientes)
         (7, N'Miguel Ortega',  50, 'M', N'miguel.ortega@example.com',  N'Hipertensión y obesidad');
 GO
 
+IF OBJECT_ID('dbo.sensor_readings') IS NULL
+    CREATE TABLE dbo.sensor_readings (
+        reading_id        INT IDENTITY(1,1) PRIMARY KEY,
+        paciente_id       INT NOT NULL,
+        reading_timestamp DATETIME NOT NULL,
+        ecg_signal        FLOAT NOT NULL,
+        pulse_rate        INT NOT NULL
+    );
+GO
+
+-- CDC sobre la tabla sensor_readings (antes del INSERT inicial para capturarlo)
+IF NOT EXISTS (
+    SELECT 1 FROM cdc.change_tables ct
+    JOIN sys.tables t ON ct.source_object_id = t.object_id
+    WHERE t.name = 'sensor_readings'
+)
+    EXEC sys.sp_cdc_enable_table
+        @source_schema = N'dbo',
+        @source_name   = N'sensor_readings',
+        @role_name     = NULL;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM dbo.sensor_readings)
+    INSERT INTO dbo.sensor_readings
+        (paciente_id, reading_timestamp, ecg_signal, pulse_rate) VALUES
+        (101, '2026-12-05T17:03:25.820', 0.85,  72),
+        (102, '2026-12-05T17:03:25.820', 0.90,  80),
+        (103, '2026-12-05T17:03:25.820', 0.78,  65),
+        (104, '2026-12-05T17:03:25.820', 0.88,  35),
+        (105, '2026-12-05T17:03:25.820', 0.92,  38),
+        (106, '2026-12-05T17:03:25.820', 0.95, 190),
+        (107, '2026-12-05T17:03:25.820', 0.87, 200);
+GO
+
 -- Comprobación
 SELECT COUNT(*) AS filas FROM dbo.pacientes;
-SELECT name, is_tracked_by_cdc FROM sys.tables WHERE name = 'pacientes';
+SELECT COUNT(*) AS filas_sensor_readings FROM dbo.sensor_readings;
+SELECT name, is_tracked_by_cdc FROM sys.tables
+WHERE name IN ('pacientes', 'sensor_readings');
 GO

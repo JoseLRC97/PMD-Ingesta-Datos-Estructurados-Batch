@@ -9,7 +9,8 @@ from pathlib import Path
 
 from pyspark.sql import SparkSession
 from pyspark.sql.types import (StructType, StructField, StringType,
-                               DoubleType, FloatType, TimestampType, LongType)
+                               DoubleType, FloatType, TimestampType, LongType,
+                               IntegerType)
 
 # --------------------------------------------------------------------------
 # Rutas
@@ -34,6 +35,23 @@ ST_GOLD = "s3a://hospital/gold/ECG_RPM_minute"
 ST_GOLD_CKPT = "s3a://hospital/gold/ECG_RPM_minute_checkpoint"
 ST_ALERTAS_CKPT = "s3a://hospital/gold/gold_alerts_checkpoint"
 ST_ALERTAS = "s3a://hospital/gold/alertas"
+
+# Pipeline batch CDC de SQL Server (sensor_readings)
+SENSOR_CDC_TABLE = "cdc.dbo_sensor_readings_CT"
+SENSOR_JDBC_URL = os.getenv(
+    "SENSOR_JDBC_URL",
+    "jdbc:sqlserver://sqlserver:1433;databaseName=hospital;"
+    "encrypt=true;trustServerCertificate=true")
+SENSOR_JDBC_PROPS = {
+    "user": os.getenv("SQLSERVER_USER", "sa"),
+    "password": os.environ["SQLSERVER_PASSWORD"],
+    "driver": "com.microsoft.sqlserver.jdbc.SQLServerDriver",
+}
+SENSOR_BRONZE = "s3a://hospital/bronze/sensor_readings"
+SENSOR_BRONZE_CKPT = "s3a://hospital/bronze/sensor_readings_checkpoint"
+SENSOR_SILVER = "s3a://hospital/silver/sensor_readings"
+SENSOR_GOLD_AVG = "s3a://hospital/gold/sensor_readings_avg_diaria"
+SENSOR_GOLD_ANOMALOS = "s3a://hospital/gold/sensor_readings_pulsos_anomalos"
 
 # Directorio compartido entre el contenedor de Airflow y los jobs, para pasar
 # información de una tarea a otra (está montado en el compose como ./spark-data)
@@ -72,6 +90,20 @@ SCHEMA_ST_BRONZE = StructType([
     StructField("topic", StringType(), True),
     StructField("offset", LongType(), True),
     StructField("ingest_time", TimestampType(), True),
+])
+
+# Checkpoint del pipeline CDC: LSN en hexadecimal (20 caracteres, orden estable)
+SCHEMA_SENSOR_CKPT = StructType([
+    StructField("last_lsn", StringType(), True),
+])
+
+SCHEMA_SENSOR_SILVER = StructType([
+    StructField("reading_id", IntegerType(), True),
+    StructField("paciente_id", IntegerType(), True),
+    StructField("reading_timestamp", TimestampType(), True),
+    StructField("ecg_signal", DoubleType(), True),
+    StructField("pulse_rate", IntegerType(), True),
+    StructField("lote", StringType(), True),
 ])
 
 

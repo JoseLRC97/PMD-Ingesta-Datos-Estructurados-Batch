@@ -11,6 +11,7 @@ docker-compose/dags/*
 !docker-compose/dags/.gitkeep
 docker-compose/spark-apps/batch_*.py
 docker-compose/spark-apps/stream_*.py
+docker-compose/spark-apps/sensor_*.py
 
 # Copias que instala make load-notebooks: los originales están en notebooks/
 docker-compose/notebooks/*
